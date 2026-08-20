@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F9F3EC" />
+  <title>Arth · Indian Finance Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+
+  <style>
+    /* ----- reset & base ----- */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: #F9F3EC;
+      background-image: radial-gradient(circle at 82% 10%, rgba(227,176,185,.20), transparent 38%),
+                        radial-gradient(circle at 18% 90%, rgba(183,200,241,.18), transparent 40%),
+                        radial-gradient(circle at 50% 0%, rgba(242,194,139,.12), transparent 30%);
+      color: #2F2A26;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    :root {
+      --bg: #F9F3EC;
+      --card: rgba(255, 250, 245, 0.88);
+      --card-hover: rgba(245, 235, 225, 0.9);
+      --line: rgba(124, 99, 86, .14);
+      --line-strong: rgba(124, 99, 86, .25);
+      --text: #3D3530;
+      --muted: #7A6A62;
+      --primary: #E3B0B9;
+      --primary-soft: rgba(227,176,185,.22);
+      --primary-2: #B7C8F1;
+      --positive: #8CCBB7;
+      --negative: #E2A1A8;
+      --warning: #EAC98F;
+      --sidebar-width: 260px;
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 16px 40px rgba(120, 100, 90, .08);
+      --transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* ----- scrollbar ----- */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #eee5dd; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: #d0bdb2; border-radius: 8px; }
+
+    /* ----- layout ----- */
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background: rgba(255, 248, 242, .94);
+      backdrop-filter: blur(18px);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 100;
+      transition: transform .3s cubic-bezier(.2, .9, .3, 1);
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
+    }
+    .brand-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(145deg, var(--primary), #c7a3b0);
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 20px;
+      box-shadow: 0 10px 24px rgba(227,176,185,.30);
+      position: relative;
+    }
+    .brand-icon::after {
+      content: "";
+      position: absolute;
+      bottom: 4px; left: 10px; right: 10px;
+      height: 3px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #F2C28B 0% 33%, #fff 33% 66%, #AAD2B3 66% 100%);
+    }
+    .brand-text h1 { font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+    .brand-text span { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+
+    .nav-label {
+      font-size: 10px; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: #A18F86;
+      padding: 18px 12px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 11px 14px; border-radius: 14px;
+      color: #78665D; font-weight: 600; font-size: 13px;
+      transition: all .2s;
+      cursor: pointer;
+      position: relative;
+      margin: 2px 0;
+    }
+    .nav-item i { width: 20px; font-size: 16px; text-align: center; }
+    .nav-item:hover { background: var(--primary-soft); color: var(--text); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(227,176,185,.20), rgba(183,200,241,.12));
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.5);
+    }
+    .nav-item.active::before {
+      content: "";
+      position: absolute; left: -18px; top: 8px; bottom: 8px;
+      width: 3px; border-radius: 0 6px 6px 0;
+      background: var(--primary);
+    }
+
+    .sidebar-card {
+      margin-top: auto;
+      padding: 20px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(227,176,185,.10), rgba(183,200,241,.08));
+      backdrop-filter: blur(4px);
+    }
+    .sidebar-card .small { font-size: 11px; color: var(--muted); }
+    .sidebar-card strong { display: block; font-size: 15px; margin: 6px 0 14px; }
+    .sidebar-card button {
+      width: 100%; padding: 10px; border-radius: 12px;
+      border: 0; background: rgba(227,176,185,.30);
+      font-weight: 700; font-size: 12px; color: var(--text);
+      cursor: pointer; transition: .2s;
+    }
+    .sidebar-card button:hover { background: rgba(227,176,185,.50); }
+
+    .main {
+      flex: 1;
+      padding: 24px 28px 48px;
+      min-width: 0;
+    }
+    .content { max-width: 1400px; margin: 0 auto; }
+
+    /* top bar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 8px 0 20px;
+      flex-wrap: wrap;
+      background: linear-gradient(180deg, rgba(249,243,236,.96) 70%, transparent);
+      backdrop-filter: blur(4px);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .menu-toggle {
+      display: none; width: 42px; height: 42px;
+      border: 1px solid var(--line); background: rgba(255,255,245,.7);
+      border-radius: 14px; font-size: 18px; color: var(--text);
+      cursor: pointer; transition: .2s;
+      place-items: center;
+    }
+    .menu-toggle:hover { border-color: var(--primary); background: var(--card-hover); }
+    .eyebrow { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .topbar h2 { font-size: clamp(18px, 2.2vw, 26px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .icon-btn, .filter-btn {
+      height: 42px; border: 1px solid var(--line);
+      background: rgba(255,250,245,.8); border-radius: 14px;
+      color: var(--text); cursor: pointer; transition: .2s;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 0 14px; font-weight: 600; font-size: 12px;
+    }
+    .icon-btn { width: 42px; padding: 0; }
+    .icon-btn:hover, .filter-btn:hover { border-color: var(--primary); background: var(--card-hover); }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, #E6B7BF, #C6D4F3);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 13px; color: #3D3530;
+      border: 2px solid rgba(255,255,255,.7);
+      flex-shrink: 0;
+    }
+
+    /* hero */
+    .hero-strip {
+      background: rgba(255,250,245,.80);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 24px 28px;
+      margin: 8px 0 28px;
+      display: grid;
+      grid-template-columns: 1.4fr .8fr;
+      gap: 20px;
+      align-items: center;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-strip::after {
+      content: "₹";
+      position: absolute; right: 20px; bottom: -30px;
+      font-size: 200px; font-weight: 900;
+      color: rgba(140,118,109,.05);
+      pointer-events: none;
+      line-height: 1;
+    }
+    .hero-copy h3 { font-size: clamp(20px, 2.2vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+    .hero-copy p { color: var(--muted); font-size: 13px; max-width: 600px; margin-top: 6px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 14px; padding: 8px 14px; border-radius: 60px;
+      background: rgba(140,203,183,.12); border: 1px solid rgba(140,203,183,.20);
+      font-size: 11px; font-weight: 600; color: #3C7B68;
+    }
+    .health-mini {
+      justify-self: end;
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(255,255,245,.6); border: 1px solid var(--line);
+      border-radius: 20px; padding: 12px 18px;
+      min-width: 200px;
+    }
+    .mini-ring {
+      --score: 82;
+      width: 62px; height: 62px; border-radius: 50%;
+      background: conic-gradient(var(--positive) calc(var(--score) * 1%), rgba(160,130,116,.12) 0);
+      display: grid; place-items: center; flex-shrink: 0;
+      position: relative;
+    }
+    .mini-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #FFF9F5; }
+    .mini-ring span { position: relative; z-index: 2; font-weight: 800; font-size: 18px; color: var(--text); }
+    .health-mini strong { font-size: 13px; display: block; }
+    .health-mini p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* sections */
+    .section { margin-top: 32px; scroll-margin-top: 90px; }
+    .section-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-bottom: 16px; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .section-head h3 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+    .section-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .text-btn {
+      background: transparent; border: 0; font-weight: 700;
+      font-size: 12px; color: #8E7EC2; cursor: pointer;
+      transition: .2s; padding: 4px 0;
+    }
+    .text-btn:hover { color: #6f5fb8; }
+
+    /* cards */
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      transition: all .25s;
+    }
+    .card:hover { border-color: rgba(227,176,185,.25); background: var(--card-hover); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .kpi-card { padding: 20px; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .kpi-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: rgba(183,200,241,.16); color: #8E7EC2;
+    }
+    .kpi-value { font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; letter-spacing: -.04em; margin-top: 10px; }
+    .kpi-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .chip-up, .chip-down {
+      padding: 2px 8px; border-radius: 40px; font-weight: 700; font-size: 10px;
+    }
+    .chip-up { background: rgba(140,203,183,.18); color: #4A8A76; }
+    .chip-down { background: rgba(226,161,168,.18); color: #C77A82; }
+
+    /* analytics */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr;
+      gap: 16px;
+    }
+    .chart-card { padding: 20px; overflow: hidden; }
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px;
+    }
+    .chart-header h4 { font-size: 15px; font-weight: 700; }
+    .chart-header span { font-size: 10px; color: var(--muted); }
+    .chart-wrap { height: 280px; position: relative; }
+    .doughnut-wrap { height: 210px; position: relative; }
+
+    .budget-list { display: grid; gap: 14px; margin-top: 16px; }
+    .budget-row-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 500; }
+    .progress-track {
+      height: 6px; background: rgba(124,99,86,.12); border-radius: 20px;
+      overflow: hidden; margin-top: 5px;
+    }
+    .progress-fill { height: 100%; border-radius: 20px; width: 0; transition: width 1.1s cubic-bezier(.22,1,.36,1); }
+
+    /* =========================================================
+       PRO-GRADE 3-COLUMN FEATURE GRID (Smart Insights | Goals | Converter)
+       ========================================================= */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .feature-card {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+    }
+    .feature-card h4 { font-size: 16px; font-weight: 800; margin-bottom: 3px; letter-spacing: -.02em; }
+    .feature-card > p { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+
+    /* Column 1: Insights */
+    .insight-list { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .insight {
+      display: grid; grid-template-columns: 34px 1fr auto;
+      align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,245,.6); transition: var(--transition);
+      border: 1px solid var(--line);
+    }
+    .insight:hover { border-color: var(--line-strong); background: rgba(255,255,245,.9); transform: translateY(-1px); }
+    .insight-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: rgba(242,194,139,.20); color: #B88A4E;
+    }
+    .insight strong { font-size: 12.5px; display: block; font-weight: 700; }
+    .insight small { font-size: 11px; color: var(--muted); }
+    .insight-score { font-size: 11px; font-weight: 700; color: #8E7EC2; }
+
+    /* Column 2: Goals */
+    .goal-list { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; flex: 1; }
+    .goal { margin-bottom: 0; }
+    .goal-top { display: flex; justify-content: space-between; align-items: center; }
+    .goal-name { font-weight: 700; font-size: 13px; }
+    .goal-amount { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .goal-percent { font-weight: 800; font-size: 12px; }
+
+    /* Column 3: Rebuilt Currency Converter UI */
+    .converter-card { display: flex; flex-direction: column; }
+    .converter-body { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+    
+    .fx-input-row {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 253, 251, 0.95);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 4px 6px 4px 14px;
+      transition: var(--transition);
+    }
+    .fx-input-row:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(227,176,185,.20);
+      background: #FFF;
+    }
+    .fx-field {
+      border: 0;
+      background: transparent;
+      outline: none;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      width: 100%;
+      min-width: 0;
+    }
+    .fx-select {
+      border: 0;
+      background: rgba(244, 239, 235, 0.6);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      outline: none;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .fx-select:hover { background: rgba(227,176,185,.25); }
+
+    .fx-swap-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: -4px 0;
+      z-index: 2;
+    }
+    .fx-swap-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: #FFF;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      box-shadow: 0 4px 10px rgba(120, 100, 90, 0.08);
+      transition: var(--transition);
+    }
+    .fx-swap-btn:hover {
+      transform: rotate(180deg);
+      color: var(--text);
+      border-color: var(--primary);
+      background: var(--card-hover);
+    }
+
+    .fx-output-container {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 250, 245, 0.95));
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fx-output-details span {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      display: block;
+    }
+    .fx-output-details strong {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      display: block;
+      margin-top: 2px;
+    }
+    .fx-rate-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(183,200,241,.18);
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* lower grid */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+    }
+    .transactions-card, .bills-card { padding: 20px; }
+    .table-wrap { overflow-x: auto; }
+    .transaction-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+      min-width: 520px;
+    }
+    .transaction-table th {
+      text-align: left; padding: 12px 8px 8px 8px;
+      color: #9A877F; font-size: 10px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 1px solid var(--line);
+    }
+    .transaction-table td {
+      padding: 12px 8px; border-bottom: 1px solid rgba(143,126,119,.08);
+      vertical-align: middle;
+    }
+    .transaction-table tr:last-child td { border-bottom: 0; }
+    .merchant { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .merchant-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: rgba(183,200,241,.16); color: #8E7EC2;
+      flex-shrink: 0;
+    }
+    .category-pill {
+      background: rgba(183,200,241,.14); padding: 4px 10px;
+      border-radius: 40px; font-size: 10px; font-weight: 600;
+      color: #6A5C54;
+    }
+    .positive { color: var(--positive); font-weight: 700; }
+    .negative { color: var(--negative); font-weight: 700; }
+
+    .bill-list { display: grid; gap: 10px; }
+    .bill-item {
+      display: grid; grid-template-columns: 36px 1fr auto;
+      align-items: center; gap: 12px;
+      padding: 8px 0; border-bottom: 1px solid var(--line);
+    }
+    .bill-item:last-child { border-bottom: 0; }
+    .bill-icon {
+      width: 36px; height: 36px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: rgba(227,176,185,.14); color: #8A6C66;
+    }
+    .bill-item strong { font-size: 12px; display: block; }
+    .bill-item small { font-size: 10px; color: var(--muted); }
+    .bill-amount { text-align: right; font-weight: 700; font-size: 12px; }
+    .bill-amount small { display: block; font-weight: 400; }
+
+    .primary-btn {
+      height: 42px; padding: 0 18px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #3D3530; font-weight: 700; font-size: 12px;
+      border: 0; cursor: pointer; transition: .25s;
+      white-space: nowrap;
+    }
+    .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(227,176,185,.25); }
+
+    .footer-note {
+      text-align: center; color: #A08D85;
+      font-size: 11px; margin-top: 40px;
+      padding-top: 20px; border-top: 1px solid var(--line);
+    }
+
+    /* toast & overlay */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(80, 65, 58, .20);
+      z-index: 90; opacity: 0; visibility: hidden;
+      transition: .3s;
+    }
+    .overlay.show { opacity: 1; visibility: visible; }
+
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 200;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px; border-radius: 16px;
+      background: #FFF8F3; border: 1px solid var(--line-strong);
+      box-shadow: 0 20px 50px rgba(80,60,50,.14);
+      font-size: 13px; font-weight: 500;
+      transform: translateY(12px); opacity: 0;
+      pointer-events: none; transition: all .3s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* typography refinement */
+    .brand-text span,
+    .nav-label,
+    .sidebar-card .small,
+    .hero-badge,
+    .health-mini p,
+    .kpi-meta,
+    .chart-header span,
+    .budget-row-top,
+    .transaction-table th,
+    .category-pill,
+    .bill-item small,
+    .footer-note {
+      font-size: 11.5px;
+    }
+    .kpi-value,
+    .goal-amount,
+    .goal-percent,
+    .bill-amount,
+    .transaction-table td:last-child {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* responsive */
+    @media (max-width: 1200px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .feature-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 1050px) {
+      .sidebar { position: fixed; transform: translateX(-100%); height: 100vh; top: 0; left: 0; }
+      .sidebar.open { transform: translateX(0); box-shadow: 30px 0 60px rgba(80,60,50,.10); }
+      .menu-toggle { display: grid; }
+      .main { padding: 16px 18px 32px; }
+      .analytics-grid, .lower-grid { grid-template-columns: 1fr; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .hero-strip { grid-template-columns: 1fr; }
+      .health-mini { justify-self: start; width: 100%; }
+    }
+    @media (max-width: 760px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .topbar .filter-btn span { display: none; }
+      .filter-btn { width: 42px; padding: 0; }
+      .top-actions .icon-btn.hide-mobile { display: none; }
+      .hero-strip { padding: 18px; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .transaction-table { min-width: 420px; }
+      .topbar h2 { font-size: 18px; }
+      .avatar { width: 36px; height: 36px; }
+    }
+
+    /* a11y */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+      <div class="brand-text"><h1>Arth</h1><span>personal finance</span></div>
+    </div>
+
+    <div class="nav-label">Overview</div>
+    <nav class="nav">
+      <a class="nav-item active" href="#overview"><i class="fa-solid fa-table-columns"></i>Dashboard</a>
+      <a class="nav-item" href="#analytics"><i class="fa-solid fa-chart-line"></i>Analytics</a>
+      <a class="nav-item" href="#goals"><i class="fa-solid fa-bullseye"></i>Goals</a>
+      <a class="nav-item" href="#transactions"><i class="fa-solid fa-arrow-right-arrow-left"></i>Transactions</a>
+    </nav>
+    <div class="nav-label">Manage</div>
+    <nav class="nav">
+      <a class="nav-item" href="#budget"><i class="fa-solid fa-wallet"></i>Budget</a>
+      <a class="nav-item" href="#converter"><i class="fa-solid fa-coins"></i>Converter</a>
+      <a class="nav-item" href="#upcoming"><i class="fa-regular fa-calendar"></i>Upcoming</a>
+    </nav>
+
+    <div class="sidebar-card">
+      <span class="small"><i class="fa-regular fa-clock"></i> Savings streak</span>
+      <strong>6 months on track 🎯</strong>
+      <button data-toast="Savings plan opened">View savings plan</button>
+    </div>
+  </aside>
+
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <div class="content">
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+          <div>
+            <div class="eyebrow">Thursday, 20 August 2026</div>
+            <h2>Your money, at a glance.</h2>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="filter-btn" id="periodBtn"><i class="fa-regular fa-calendar"></i><span id="periodText">Last 30 days</span></button>
+          <button class="icon-btn hide-mobile" data-toast="Export prepared"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+          <button class="icon-btn" data-toast="No new alerts"><i class="fa-regular fa-bell"></i></button>
+          <div class="avatar">VK</div>
+        </div>
+      </header>
+
+      <section class="hero-strip" id="overview" data-aos="fade-up">
+        <div class="hero-copy">
+          <h3>You’re ₹16,200 ahead this month.</h3>
+          <p>Income outpaces expenses. Dining spend is slightly above plan, while your emergency fund is growing faster than last month.</p>
+          <div class="hero-badge"><i class="fa-solid fa-sparkles"></i> Smart summary based on this month’s activity</div>
+        </div>
+        <div class="health-mini">
+          <div class="mini-ring"><span>82</span></div>
+          <div><strong>Financial Health</strong><p>Strong — up 4 pts</p></div>
+        </div>
+      </section>
+
+      <section class="section" data-aos="fade-up" data-aos-delay="50">
+        <div class="section-head">
+          <div><h3>Financial overview</h3><p>Key metrics for the selected period</p></div>
+          <button class="text-btn" data-toast="Detailed report opened">View report →</button>
+        </div>
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Total Balance</span><span class="kpi-icon"><i class="fa-solid fa-indian-rupee-sign"></i></span></div>
+            <div class="kpi-value">₹2,45,620</div>
+            <div class="kpi-meta"><span class="chip-up">+2.5%</span> vs last month</div>
+          </article>
+          <article class="card kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Income</span><span class="kpi-icon"><i class="fa-solid fa-arrow-trend-up"></i></span></div>
+            <div class="kpi-value">₹52,000</div>
+            <div class="kpi-meta"><span class="chip-up">+4.2%</span> vs last month</div>
+          </article>
+          <article class="card kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Expenses</span><span class="kpi-icon"><i class="fa-solid fa-receipt"></i></span></div>
+            <div class="kpi-value">₹35,800</div>
+            <div class="kpi-meta"><span class="chip-down">+1.8%</span> vs last month</div>
+          </article>
+          <article class="card kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Investments</span><span class="kpi-icon"><i class="fa-solid fa-chart-simple"></i></span></div>
+            <div class="kpi-value">₹1,53,200</div>
+            <div class="kpi-meta"><span class="chip-up">+3.7%</span> vs last month</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="analytics">
+        <div class="section-head" data-aos="fade-up"><div><h3>Cash flow & spending</h3><p>How money moves through your month</p></div></div>
+        <div class="analytics-grid">
+          <article class="card chart-card" data-aos="fade-up">
+            <div class="chart-header"><div><h4>Income vs Expense</h4><span>6-month comparison</span></div><span>₹ in INR</span></div>
+            <div class="chart-wrap"><canvas id="incomeExpenseChart"></canvas></div>
+          </article>
+          <article class="card chart-card" id="budget" data-aos="fade-up" data-aos-delay="80">
+            <div class="chart-header"><div><h4>Spending Mix</h4><span>by category</span></div><span>100%</span></div>
+            <div class="doughnut-wrap"><canvas id="spendingChart"></canvas></div>
+            <div class="budget-list">
+              <div><div class="budget-row-top"><span>Food & Dining</span><span>65% used</span></div><div class="progress-track"><div class="progress-fill" data-width="65%" style="background:#8CCBB7"></div></div></div>
+              <div><div class="budget-row-top"><span>Transport</span><span>45% used</span></div><div class="progress-track"><div class="progress-fill" data-width="45%" style="background:#E3B0B9"></div></div></div>
+              <div><div class="budget-row-top"><span>Utilities</span><span>75% used</span></div><div class="progress-track"><div class="progress-fill" data-width="75%" style="background:#EAC98F"></div></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="goals">
+        <div class="section-head" data-aos="fade-up"><div><h3>Money intelligence</h3><p>Proactive insights, targets & tools</p></div></div>
+        <div class="feature-grid">
+          
+          <article class="card feature-card" data-aos="fade-up">
+            <h4>Smart Insights</h4>
+            <p>Signals worth acting on this week</p>
+            <div class="insight-list">
+              <div class="insight">
+                <div class="insight-icon"><i class="fa-solid fa-utensils"></i></div>
+                <div><strong>Dining spend up 12%</strong><small>₹1,240 above usual</small></div>
+                <span class="insight-score">Review</span>
+              </div>
+              <div class="insight">
+                <div class="insight-icon" style="color:#4A8A76;background:rgba(140,203,183,.18)"><i class="fa-solid fa-piggy-bank"></i></div>
+                <div><strong>Great savings pace</strong><small>31% of income saved</small></div>
+                <span class="insight-score">Strong</span>
+              </div>
+              <div class="insight">
+                <div class="insight-icon" style="color:#8E7EC2;background:rgba(183,200,241,.18)"><i class="fa-solid fa-chart-line"></i></div>
+                <div><strong>SIP steady</strong><small>Portfolio up 3.7%</small></div>
+                <span class="insight-score">Stable</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card feature-card" data-aos="fade-up" data-aos-delay="70">
+            <h4>Savings Goals</h4>
+            <p>Track progress without leaving</p>
+            <div class="goal-list">
+              <div class="goal">
+                <div class="goal-top">
+                  <div><div class="goal-name">Emergency Fund</div><div class="goal-amount">₹1,34,000 of ₹2,00,000</div></div>
+                  <span class="goal-percent">67%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-width="67%" style="background:linear-gradient(90deg,#8CCBB7,#BCE6D8)"></div></div>
+              </div>
+              <div class="goal">
+                <div class="goal-top">
+                  <div><div class="goal-name">Goa Trip</div><div class="goal-amount">₹42,500 of ₹75,000</div></div>
+                  <span class="goal-percent">57%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-width="57%" style="background:linear-gradient(90deg,#E3B0B9,#C7B8EA)"></div></div>
+              </div>
+              <div class="goal">
+                <div class="goal-top">
+                  <div><div class="goal-name">New Laptop</div><div class="goal-amount">₹54,000 of ₹90,000</div></div>
+                  <span class="goal-percent">60%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" data-width="60%" style="background:linear-gradient(90deg,#F2C28B,#F6DEB6)"></div></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card feature-card converter-card" id="converter" data-aos="fade-up" data-aos-delay="140">
+            <h4>Currency Converter</h4>
+            <p>Instant spot FX recalculation</p>
+            
+            <div class="converter-body">
+              <div class="fx-input-row">
+                <input class="fx-field" type="number" id="amount" value="1000" min="0" aria-label="Amount" inputmode="decimal" />
+                <select class="fx-select" id="fromCurrency" aria-label="From currency">
+                  <option value="INR" selected>INR (₹)</option>
+                  <option value="USD">USD ($)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="JPY">JPY (¥)</option>
+                </select>
+              </div>
+
+              <div class="fx-swap-wrap">
+                <button class="fx-swap-btn" id="swapBtn" aria-label="Swap currencies">
+                  <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                </button>
+              </div>
+
+              <div class="fx-input-row">
+                <span id="fxSecondaryAmount" class="fx-field" style="display:flex; align-items:center; color:var(--muted)">11.98</span>
+                <select class="fx-select" id="toCurrency" aria-label="To currency">
+                  <option value="USD" selected>USD ($)</option>
+                  <option value="INR">INR (₹)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="JPY">JPY (¥)</option>
+                </select>
+              </div>
+
+              <div class="fx-output-container">
+                <div class="fx-output-details">
+                  <span>Converted Total</span>
+                  <strong id="conversionResult">$11.98</strong>
+                </div>
+                <div class="fx-rate-pill" id="fxRateBadge">1 INR = 0.012 USD</div>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <section class="section" id="transactions">
+        <div class="section-head" data-aos="fade-up"><div><h3>Activity</h3><p>Recent transactions & upcoming</p></div><button class="text-btn" data-toast="All transactions opened">View all →</button></div>
+        <div class="lower-grid">
+          <article class="card transactions-card" data-aos="fade-up">
+            <div class="table-wrap">
+              <table class="transaction-table">
+                <thead><tr><th>Transaction</th><th>Category</th><th>Date</th><th>Amount</th></tr></thead>
+                <tbody>
+                  <tr><td><div class="merchant"><span class="merchant-icon"><i class="fa-solid fa-building"></i></span>Salary Deposit</div></td><td><span class="category-pill">Income</span></td><td>18 Aug</td><td class="positive">+₹45,000</td></tr>
+                  <tr><td><div class="merchant"><span class="merchant-icon"><i class="fa-solid fa-house"></i></span>Monthly Rent</div></td><td><span class="category-pill">Housing</span></td><td>16 Aug</td><td class="negative">-₹12,000</td></tr>
+                  <tr><td><div class="merchant"><span class="merchant-icon"><i class="fa-solid fa-cart-shopping"></i></span>Grocery Store</div></td><td><span class="category-pill">Food</span></td><td>15 Aug</td><td class="negative">-₹864</td></tr>
+                  <tr><td><div class="merchant"><span class="merchant-icon"><i class="fa-solid fa-gas-pump"></i></span>Petrol Pump</div></td><td><span class="category-pill">Transport</span></td><td>13 Aug</td><td class="negative">-₹2,500</td></tr>
+                  <tr><td><div class="merchant"><span class="merchant-icon"><i class="fa-solid fa-bag-shopping"></i></span>Clothes Shop</div></td><td><span class="category-pill">Shopping</span></td><td>11 Aug</td><td class="negative">-₹3,250</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card bills-card" id="upcoming" data-aos="fade-up" data-aos-delay="80">
+            <div class="chart-header"><div><h4>Upcoming Payments</h4><span>Next 14 days</span></div><span>₹8,847</span></div>
+            <div class="bill-list">
+              <div class="bill-item"><span class="bill-icon"><i class="fa-solid fa-bolt"></i></span><div><strong>Electricity Bill</strong><small>Due 23 Aug</small></div><div class="bill-amount">₹2,140<small>3 days</small></div></div>
+              <div class="bill-item"><span class="bill-icon"><i class="fa-solid fa-wifi"></i></span><div><strong>Broadband</strong><small>Due 27 Aug</small></div><div class="bill-amount">₹1,207<small>7 days</small></div></div>
+              <div class="bill-item"><span class="bill-icon"><i class="fa-solid fa-credit-card"></i></span><div><strong>Credit Card</strong><small>Due 30 Aug</small></div><div class="bill-amount">₹5,500<small>10 days</small></div></div>
+            </div>
+            <button class="primary-btn" style="width:100%;margin-top:14px" data-toast="Payment planner opened">Plan payments</button>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer-note">Prototype data for portfolio demonstration · Arth dashboard concept</footer>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"><i class="fa-solid fa-circle-check" style="color:var(--positive)"></i><span id="toastText">Done</span></div>
+
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    AOS.init({ duration: 700, easing: 'ease-out-cubic', once: true, offset: 40 });
+
+    // sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const menuBtn = document.getElementById('menuBtn');
+    const closeSidebar = () => { sidebar.classList.remove('open'); overlay.classList.remove('show'); };
+    menuBtn.addEventListener('click', () => { sidebar.classList.toggle('open'); overlay.classList.toggle('show'); });
+    overlay.addEventListener('click', closeSidebar);
+    document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+      if (window.innerWidth <= 1050) closeSidebar();
+    }));
+
+    // toast
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toastText');
+    let timer;
+    const showToast = msg => {
+      toastText.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 2000);
+    };
+    document.querySelectorAll('[data-toast]').forEach(btn => btn.addEventListener('click', () => showToast(btn.dataset.toast)));
+
+    // period toggle
+    const periodText = document.getElementById('periodText');
+    const periods = ['Last 7 days', 'Last 30 days', 'Last 90 days', 'This year'];
+    document.getElementById('periodBtn').addEventListener('click', () => {
+      const idx = (periods.indexOf(periodText.textContent) + 1) % periods.length;
+      periodText.textContent = periods[idx];
+      showToast(`Period changed to ${periods[idx]}`);
+    });
+
+    // progress bars
+    const progressObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.querySelectorAll('.progress-fill').forEach(bar => {
+            bar.style.width = bar.dataset.width || '0%';
+          });
+          progressObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .25 });
+    document.querySelectorAll('.feature-card, #budget').forEach(card => progressObserver.observe(card));
+
+    // charts
+    Chart.defaults.font.family = 'Plus Jakarta Sans';
+    Chart.defaults.color = '#7A6A62';
+    Chart.defaults.borderColor = 'rgba(143,126,119,.10)';
+
+    const ieCtx = document.getElementById('incomeExpenseChart');
+    new Chart(ieCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Mar','Apr','May','Jun','Jul','Aug'],
+        datasets: [
+          { label: 'Income', data: [42000,45500,48000,51000,50000,52000], backgroundColor: 'rgba(140,203,183,.85)', borderRadius: 6, maxBarThickness: 28 },
+          { label: 'Expense', data: [31000,33500,34500,36000,34800,35800], backgroundColor: 'rgba(227,176,185,.85)', borderRadius: 6, maxBarThickness: 28 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 1100, easing: 'easeOutQuart' },
+        plugins: {
+          legend: { position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 12 } } },
+          tooltip: { backgroundColor: '#FFF8F3', titleColor: '#3D3530', bodyColor: '#3D3530', padding: 10, cornerRadius: 10, callbacks: { label: ctx => `${ctx.dataset.label}: ₹${ctx.raw.toLocaleString('en-IN')}` } }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { font: { size: 12 }, callback: v => `₹${v/1000}k` }, grid: { color: 'rgba(143,126,119,.07)' } },
+          x: { grid: { display: false }, ticks: { font: { size: 12 } } }
+        }
+      }
+    });
+
+    const spendCtx = document.getElementById('spendingChart');
+    new Chart(spendCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Housing','Food','Transport','Utilities','Other'],
+        datasets: [{ data: [35,20,15,12,18], backgroundColor: ['#E3B0B9','#8CCBB7','#EAC98F','#E2A1A8','#B7C8F1'], borderWidth: 0, hoverOffset: 6 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '74%',
+        animation: { duration: 1200, easing: 'easeOutQuart' },
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, font: { size: 12 }, padding: 12 } },
+          tooltip: { backgroundColor: '#FFF8F3', titleColor: '#3D3530', bodyColor: '#3D3530', padding: 10, cornerRadius: 10, callbacks: { label: ctx => `${ctx.label}: ${ctx.raw}%` } }
+        }
+      }
+    });
+
+    // currency converter logic
+    const rates = {
+      USD: { INR: 83.5, EUR: .93, GBP: .80, JPY: 144.5, USD: 1 },
+      EUR: { INR: 89.2, USD: 1.07, GBP: .86, JPY: 154.8, EUR: 1 },
+      GBP: { INR: 104.3, USD: 1.25, EUR: 1.16, JPY: 181.2, GBP: 1 },
+      INR: { USD: .01198, EUR: .0112, GBP: .00958, JPY: 1.73, INR: 1 },
+      JPY: { INR: .58, USD: .0069, EUR: .0065, GBP: .0055, JPY: 1 }
+    };
+    const symbols = { INR:'₹', USD:'$', EUR:'€', GBP:'£', JPY:'¥' };
+
+    const amountInput = document.getElementById('amount');
+    const fromSelect = document.getElementById('fromCurrency');
+    const toSelect = document.getElementById('toCurrency');
+    const resultDisplay = document.getElementById('conversionResult');
+    const secondaryDisplay = document.getElementById('fxSecondaryAmount');
+    const rateBadge = document.getElementById('fxRateBadge');
+
+    const convert = () => {
+      const val = Number(amountInput.value);
+      const from = fromSelect.value;
+      const to = toSelect.value;
+
+      if (!Number.isFinite(val) || val < 0) {
+        resultDisplay.textContent = 'Invalid amount';
+        secondaryDisplay.textContent = '0.00';
+        return;
+      }
+
+      const rate = rates[from][to];
+      const converted = val * rate;
+      const formatted = converted.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      
+      resultDisplay.textContent = `${symbols[to]}${formatted}`;
+      secondaryDisplay.textContent = formatted;
+      rateBadge.textContent = `1 ${from} = ${rate} ${to}`;
+    };
+
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      const temp = fromSelect.value;
+      fromSelect.value = toSelect.value;
+      toSelect.value = temp;
+      convert();
+    });
+
+    amountInput.addEventListener('input', convert);
+    [fromSelect, toSelect].forEach(el => el.addEventListener('change', convert));
+    convert();
+  });
+</script>
+</body>
+</html>
